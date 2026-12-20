@@ -136,22 +136,30 @@ async function foodAI({ name, image }) {
 }
 
 // ---------- sign-in screen ----------
+// Default Supabase emails contain a sign-in link. If you later set up custom SMTP and add
+// {{ .Token }} to the Magic Link template, the "I have a code" option works too.
 function loginScreen(msg) {
   const v = document.getElementById('view');
   v.innerHTML = `<div class="hero"><h1>Glow Club</h1><p class="sub">Our little corner for workouts, snacks and hype.</p></div>
-  <form id="login" class="card"><h3>Sign in or join</h3><p class="muted">We'll email you a 6-digit code. No password needed.</p>
-  <label class="f" for="lgEmail">Email</label><input type="text" inputmode="email" autocomplete="email" id="lgEmail" required placeholder="you@example.com">
+  <form id="login" class="card"><h3>Sign in or join</h3><p class="muted">Enter your email and we'll send you a sign-in link. No password needed.</p>
+  <label class="f" for="lgEmail">Email</label><input type="email" autocomplete="email" id="lgEmail" required placeholder="you@example.com">
   <div id="codeRow" hidden><label class="f" for="lgCode">Code from the email</label><input type="text" inputmode="numeric" autocomplete="one-time-code" id="lgCode" maxlength="10" placeholder="123456"></div>
-  <button class="btn wide" style="margin-top:16px" id="lgBtn">Email me a code</button><p class="note" id="lgMsg">${msg || ''}</p></form>`;
+  <button class="btn wide" style="margin-top:16px" id="lgBtn">Email me a sign-in link</button>
+  <p class="note" id="lgMsg" aria-live="polite">${msg || ''}</p>
+  <p class="note"><button type="button" class="btn ghost sm" id="lgCodeToggle">I have a code instead</button></p></form>`;
   const f = document.getElementById('login'), m = document.getElementById('lgMsg'), b = document.getElementById('lgBtn');
-  let sent = false;
+  let mode = 'link';
+  document.getElementById('lgCodeToggle').addEventListener('click', () => {
+    mode = 'code'; document.getElementById('codeRow').hidden = false; b.textContent = 'Sign in with code'; f.lgCode.focus();
+  });
   f.addEventListener('submit', async e => {
-    e.preventDefault(); const email = f.lgEmail.value.trim(); b.disabled = true;
+    e.preventDefault(); const email = f.lgEmail.value.trim(); if (!email) return; b.disabled = true;
     try {
-      if (!sent) {
+      if (mode === 'link') {
         const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: cfg.allowSignups !== false } });
-        if (error) { m.textContent = error.message.includes('Signups not allowed') ? 'This email isn\'t on the invite list yet. Ask the club owner to add you.' : error.message; return; }
-        sent = true; document.getElementById('codeRow').hidden = false; b.textContent = 'Sign in'; m.textContent = 'Check your email for the code (or tap the link in it).'; f.lgCode.focus();
+        if (error) { m.textContent = /signups? not allowed/i.test(error.message) ? 'This email isn\'t on the invite list yet. Ask the club owner to add you.' : /rate limit/i.test(error.message) ? 'Too many emails were sent just now. Wait a few minutes and try again.' : error.message; return; }
+        m.textContent = `Sent! Open the email on this phone or computer and tap "Log In". It may take a minute, so check spam too.`;
+        b.textContent = 'Send it again';
       } else {
         const { error } = await sb.auth.verifyOtp({ email, token: f.lgCode.value.trim(), type: 'email' });
         if (error) m.textContent = 'That code didn\'t work. Check it or request a new one.';
@@ -174,7 +182,8 @@ window.Backend = {
 if (ready) {
   sb.auth.getSession().then(({ data }) => {
     session = data.session;
-    if (session) { startRealtime(); readyResolve(); } else loginScreen();
+    if (session) { startRealtime(); readyResolve(); }
+    else { const h = new URLSearchParams(location.hash.slice(1)); loginScreen(h.get('error_description') ? 'That sign-in link expired or was already used. Send yourself a new one.' : ''); if (h.get('error')) history.replaceState(null, '', location.pathname); }
   });
   sb.auth.onAuthStateChange((evt, s) => {
     if (evt === 'SIGNED_IN' && !session) { session = s; document.getElementById('view').innerHTML = ''; startRealtime(); readyResolve(); }

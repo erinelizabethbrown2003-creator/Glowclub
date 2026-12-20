@@ -23,9 +23,12 @@ It's a plain website with no build step: HTML, CSS and JavaScript. Behind it, [S
 3. Open **Project Settings, then API**. Copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
 
 ### 2. Set up email sign-in
-1. Open **Authentication, then Emails**, and choose the **Magic Link** template. Add the line `Your code is {{ .Token }}` so emails include a 6-digit code. The code matters on iPhone: home screen apps can't receive the link, so friends type the code instead.
-2. Open **Authentication, then URL Configuration**. Set **Site URL** to your domain (for example `https://glowclub.fun`) and add the same address under **Redirect URLs**.
-3. Supabase's built-in email sender only sends a few emails per hour. For a group, connect a free email service under **Authentication, then SMTP Settings**. [Resend](https://resend.com) works well.
+Friends sign in with a link that Supabase emails them. No password needed.
+1. After your site is online (step 3), open **Authentication, then URL Configuration**. Set **Site URL** to your site's address, for example `https://glowclub.fun`. Under **Redirect URLs**, add the same address and your Netlify address (for example `https://glowclub.netlify.app`).
+2. Supabase's built-in email sender only sends a few emails per hour, which is fine for testing. For the whole group, connect a free email service under **Authentication, then SMTP Settings** ([Resend](https://resend.com) works well).
+3. Optional, after setting up SMTP: in **Authentication, then Emails, then Magic Link**, add `Your code is {{ .Token }}` to the email. Then the "I have a code instead" button on the sign-in screen works too. That helps on iPhone, where a home screen app can't open email links.
+
+**iPhone tip:** open the site in Safari, sign in with the link, and *then* tap Share, then Add to Home Screen.
 
 ### 3. Put it online with your domain
 GitHub Pages only hosts private repos on paid plans, so the easiest free choice is **Netlify** or **Vercel**:
