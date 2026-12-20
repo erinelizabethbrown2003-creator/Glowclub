@@ -22,13 +22,11 @@ It's a plain website with no build step: HTML, CSS and JavaScript. Behind it, [S
 2. Open **SQL Editor**, click **New query**, paste all of `supabase/schema.sql`, and click **Run**.
 3. Open **Project Settings, then API**. Copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
 
-### 2. Set up email sign-in
-Friends sign in with a link that Supabase emails them. No password needed.
-1. After your site is online (step 3), open **Authentication, then URL Configuration**. Set **Site URL** to your site's address, for example `https://glowclub.fun`. Under **Redirect URLs**, add the same address and your Netlify address (for example `https://glowclub.netlify.app`).
-2. Supabase's built-in email sender only sends a few emails per hour, which is fine for testing. For the whole group, connect a free email service under **Authentication, then SMTP Settings** ([Resend](https://resend.com) works well).
-3. Optional, after setting up SMTP: in **Authentication, then Emails, then Magic Link**, add `Your code is {{ .Token }}` to the email. Then the "I have a code instead" button on the sign-in screen works too. That helps on iPhone, where a home screen app can't open email links.
-
-**iPhone tip:** open the site in Safari, sign in with the link, and *then* tap Share, then Add to Home Screen.
+### 2. Set up sign-in (username and password, no email)
+Friends join with a username and password, and nobody gets an email.
+1. In Supabase, open **Authentication**, then **Sign In / Providers**, then **Email**.
+2. Turn **off** **Confirm email**, and click **Save**. Leave the Email provider itself turned on, because it's what powers the username login behind the scenes.
+3. If someone forgets their password, open **Authentication**, then **Users**, find `theirname@glowclub.app`, and use the menu to send a reset or delete the account so they can rejoin.
 
 ### 3. Put it online with your domain
 GitHub Pages only hosts private repos on paid plans, so the easiest free choice is **Netlify** or **Vercel**:
@@ -50,7 +48,7 @@ GitHub Pages only hosts private repos on paid plans, so the easiest free choice 
 The helper uses Claude Opus 5.5 at low effort. Each guess costs a fraction of a cent.
 
 ### 5. Invite friends
-Send them the link. They enter their email, type the code, and make a profile. Once everyone has joined, you can lock the door: set `allowSignups: false` in `config.js`, and in Supabase under **Authentication, then Sign In / Providers**, turn off **Allow new users to sign up**. After that, add new people from **Authentication, then Users, then Invite**.
+Send them the link. They pick a username and password, then make a profile. Once everyone has joined, you can lock the door: set `allowSignups: false` in `config.js`, and in Supabase under **Authentication, then Sign In / Providers**, turn off **Allow new users to sign up**. After that, add new people from **Authentication, then Users, then Add user** (use `theirname@glowclub.app` as the email).
 
 ## Privacy
 - Only signed-in members can see anything.

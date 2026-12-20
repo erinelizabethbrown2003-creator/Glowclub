@@ -77,6 +77,10 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists docs_touch on public.docs;
 create trigger docs_touch before update on public.docs for each row execute function public.touch_updated_at();
 
+-- Let signed-in members use the table and the merge function.
+grant select, insert, update, delete on public.docs to authenticated;
+grant execute on function public.doc_merge(text, jsonb), public.jsonb_deep_merge(jsonb, jsonb), public.can_touch(text) to authenticated;
+
 -- Live updates in the app.
 do $$ begin
   alter publication supabase_realtime add table public.docs;

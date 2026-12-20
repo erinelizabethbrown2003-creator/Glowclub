@@ -104,7 +104,7 @@ const db = { doc: docRef, collection: p => query(p) };
 // ---------- who is signed in ----------
 const user = {
   id: async () => session?.user?.id ?? null,
-  me: async () => ({ name: (session?.user?.email || '').split('@')[0] }),
+  me: async () => ({ name: (session?.user?.email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }),
   isOwner: async () => false,
   can: async () => true,
   canEdit: async () => true,
@@ -136,36 +136,49 @@ async function foodAI({ name, image }) {
 }
 
 // ---------- sign-in screen ----------
-// Default Supabase emails contain a sign-in link. If you later set up custom SMTP and add
-// {{ .Token }} to the Magic Link template, the "I have a code" option works too.
+// Friends join with a username and password; no email needed. Supabase wants an email
+// behind the scenes, so the username becomes "<username>@glowclub.app". No mail is ever sent
+// (turn off "Confirm email" in Supabase, see README).
+const USER_DOMAIN = 'glowclub.app';
+const cleanUser = u => u.trim().toLowerCase().replace(/^@/, '');
 function loginScreen(msg) {
   const v = document.getElementById('view');
-  v.innerHTML = `<div class="hero"><h1>Glow Club</h1><p class="sub">Our little corner for workouts, snacks and hype.</p></div>
-  <form id="login" class="card"><h3>Sign in or join</h3><p class="muted">Enter your email and we'll send you a sign-in link. No password needed.</p>
-  <label class="f" for="lgEmail">Email</label><input type="email" autocomplete="email" id="lgEmail" required placeholder="you@example.com">
-  <div id="codeRow" hidden><label class="f" for="lgCode">Code from the email</label><input type="text" inputmode="numeric" autocomplete="one-time-code" id="lgCode" maxlength="10" placeholder="123456"></div>
-  <button class="btn wide" style="margin-top:16px" id="lgBtn">Email me a sign-in link</button>
-  <p class="note" id="lgMsg" aria-live="polite">${msg || ''}</p>
-  <p class="note"><button type="button" class="btn ghost sm" id="lgCodeToggle">I have a code instead</button></p></form>`;
-  const f = document.getElementById('login'), m = document.getElementById('lgMsg'), b = document.getElementById('lgBtn');
-  let mode = 'link';
-  document.getElementById('lgCodeToggle').addEventListener('click', () => {
-    mode = 'code'; document.getElementById('codeRow').hidden = false; b.textContent = 'Sign in with code'; f.lgCode.focus();
-  });
-  f.addEventListener('submit', async e => {
-    e.preventDefault(); const email = f.lgEmail.value.trim(); if (!email) return; b.disabled = true;
-    try {
-      if (mode === 'link') {
-        const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: cfg.allowSignups !== false } });
-        if (error) { m.textContent = /signups? not allowed/i.test(error.message) ? 'This email isn\'t on the invite list yet. Ask the club owner to add you.' : /rate limit/i.test(error.message) ? 'Too many emails were sent just now. Wait a few minutes and try again.' : error.message; return; }
-        m.textContent = `Sent! Open the email on this phone or computer and tap "Log In". It may take a minute, so check spam too.`;
-        b.textContent = 'Send it again';
-      } else {
-        const { error } = await sb.auth.verifyOtp({ email, token: f.lgCode.value.trim(), type: 'email' });
-        if (error) m.textContent = 'That code didn\'t work. Check it or request a new one.';
-      }
-    } finally { b.disabled = false; }
-  });
+  let mode = localStorage.getItem('glow:hasAccount') ? 'in' : 'join';
+  const draw = () => {
+    v.innerHTML = `<div class="hero"><h1>Glow Club</h1><p class="sub">Our little corner for workouts, snacks and hype.</p></div>
+    <div class="seg" style="padding-top:16px">${[['join', 'I\'m new'], ['in', 'I have an account']].map(([k, l]) => `<button type="button" data-mode="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <form id="login" class="card" style="margin-top:8px"><h3>${mode === 'join' ? 'Make your account' : 'Welcome back'}</h3>
+    <p class="muted">${mode === 'join' ? 'Pick a username and password. You\'ll set up your profile next.' : 'Sign in with your username and password.'}</p>
+    <label class="f" for="lgUser">Username</label><input type="text" id="lgUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required placeholder="e.g. erin_glows">
+    <label class="f" for="lgPass">Password</label><input type="password" id="lgPass" autocomplete="${mode === 'join' ? 'new-password' : 'current-password'}" minlength="6" required placeholder="At least 6 characters">
+    <button class="btn wide" style="margin-top:16px" id="lgBtn">${mode === 'join' ? 'Join Glow Club' : 'Sign in'}</button>
+    <p class="note" id="lgMsg" aria-live="polite">${msg || ''}</p>
+    ${mode === 'in' ? '<p class="note">Forgot your password? Ask the club owner to reset it for you.</p>' : ''}</form>`;
+    v.querySelectorAll('[data-mode]').forEach(x => x.addEventListener('click', () => { mode = x.dataset.mode; msg = ''; draw(); }));
+    const f = document.getElementById('login'), m = document.getElementById('lgMsg'), b = document.getElementById('lgBtn');
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const u = cleanUser(f.lgUser.value), pw = f.lgPass.value;
+      if (!/^[a-z0-9._-]{3,20}$/.test(u)) { m.textContent = 'Usernames are 3 to 20 letters, numbers, dots, dashes or underscores.'; return; }
+      if (pw.length < 6) { m.textContent = 'Passwords need at least 6 characters.'; return; }
+      b.disabled = true; m.textContent = '';
+      try {
+        const email = `${u}@${USER_DOMAIN}`;
+        if (mode === 'join') {
+          if (cfg.allowSignups === false) { m.textContent = 'Glow Club isn\'t taking new members right now. Ask the club owner.'; return; }
+          const { data, error } = await sb.auth.signUp({ email, password: pw });
+          if (error) { m.textContent = /already registered|already exists/i.test(error.message) ? 'That username is taken. Try another one, or sign in.' : error.message; return; }
+          if (!data.session) { m.textContent = 'Your account was made, but the club owner needs to turn off "Confirm email" in Supabase first.'; return; }
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+          if (error) { m.textContent = 'That username and password don\'t match. Check them and try again.'; return; }
+        }
+        localStorage.setItem('glow:hasAccount', '1');
+      } catch { m.textContent = 'Couldn\'t reach Glow Club. Check your connection.'; }
+      finally { b.disabled = false; }
+    });
+  };
+  draw();
 }
 
 // ---------- the interface app.js uses ----------
@@ -177,13 +190,13 @@ window.Backend = {
   photoUrl, foodAI,
   hasFoodAI: cfg.foodAI !== false,
   signOut: async () => { await sb.auth.signOut(); location.reload(); },
-  email: () => session?.user?.email || '',
+  email: () => '@' + (session?.user?.email || '').split('@')[0],
 };
 if (ready) {
   sb.auth.getSession().then(({ data }) => {
     session = data.session;
     if (session) { startRealtime(); readyResolve(); }
-    else { const h = new URLSearchParams(location.hash.slice(1)); loginScreen(h.get('error_description') ? 'That sign-in link expired or was already used. Send yourself a new one.' : ''); if (h.get('error')) history.replaceState(null, '', location.pathname); }
+    else loginScreen();
   });
   sb.auth.onAuthStateChange((evt, s) => {
     if (evt === 'SIGNED_IN' && !session) { session = s; document.getElementById('view').innerHTML = ''; startRealtime(); readyResolve(); }
