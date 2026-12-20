@@ -195,12 +195,15 @@ window.Backend = {
 if (ready) {
   sb.auth.getSession().then(({ data }) => {
     session = data.session;
-    if (session) { startRealtime(); readyResolve(); }
-    else loginScreen();
+    if (!session) return loginScreen();
+    startRealtime(); readyResolve();
+    // If the account was deleted in Supabase, sign out so the person lands back on the join screen.
+    sb.auth.getUser().then(({ data: u, error }) => { if (error && !u?.user && error.status >= 400 && error.status < 500) sb.auth.signOut().finally(() => location.reload()); });
   });
   sb.auth.onAuthStateChange((evt, s) => {
     if (evt === 'SIGNED_IN' && !session) { session = s; document.getElementById('view').innerHTML = ''; startRealtime(); readyResolve(); }
     else if (s) session = s;
+    if (evt === 'SIGNED_OUT' && session) location.reload();
   });
 }
 }
