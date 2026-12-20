@@ -1,4 +1,4 @@
-/* Glow Club — a friends fitness app. Plain script, no build step. */
+/* The Good Club — a friends wellness app. Plain script, no build step. */
 {
 // ---------- tiny helpers ----------
 const $ = s => document.querySelector(s);
@@ -23,15 +23,15 @@ const WTYPES = [
   ['run','Run'],['walk','Walk'],['lift','Lift'],['yoga','Yoga'],['class','Class'],['cycle','Cycle'],['dance','Dance'],['hiit','HIIT'],
   ['stretch','Stretch'],['recovery','Recovery'],['rest','Rest day'],['other','Other']];
 const WNAME = Object.fromEntries(WTYPES);
-const VERB = { run:'crushed a run', walk:'went on a hot girl walk', lift:'lifted heavy things', yoga:'flowed through yoga', class:'smashed a class', cycle:'went for a ride', dance:'danced it out', hiit:'survived HIIT', stretch:'stretched it out', recovery:'took a recovery day', rest:'took a well-earned rest day', other:'got moving' };
+const VERB = { run:'crushed a run', walk:'went for a walk', lift:'lifted heavy things', yoga:'flowed through yoga', class:'smashed a class', cycle:'went for a ride', dance:'danced it out', hiit:'survived HIIT', stretch:'stretched it out', recovery:'took a recovery day', rest:'took a well-earned rest day', other:'got moving' };
 const CHILL = ['stretch','recovery','rest'];
 const INTENS = [['1','Chill'],['2','Steady'],['3','Spicy']];
 const SLOTS = [['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snack']];
 const GOALS = ['Lose weight','Build strength','Run a 5K','Drink more water','Sleep better','Eat more veggies','Move every day','Feel more confident','Stretch more','Train for a race'];
 const REACTS = ['❤️','🔥','💪','👏','😍'];
-const MOODS = ['Rough','Meh','Okay','Good','Glowing'];
-const LEVELS = [[0,'Couch Starter'],[100,'Warm-Up Babe'],[250,'Sweat Sis'],[500,'Glow Getter'],[900,'Hot Girl Walker'],[1500,'Power Princess'],[2500,'Beast Mode']];
-const PROMPTS = ['Show your post-workout face','Most colorful meal of the day','Your workout shoes','Where you moved today','Your water bottle glow-up','A snack you are proud of','Sunset or sunrise from your walk','Your favorite stretch','Today\'s outfit of the day (gym edition)','Your breakfast plate','A healthy swap you made','Your rest-day vibe','A green thing you ate','Mid-workout mirror selfie','Your workout playlist screen','Something that made you smile today','Meal prep flat lay','Your cozy recovery setup','The view from your walk','Your favorite fruit right now','A new recipe you tried','Your sweatiest selfie','A step-count screenshot','The best part of your day','Post-yoga calm','A treat with zero guilt','Your gym bag essentials','Hydration station','Something you are grateful for','Your strongest pose'];
+const MOODS = ['Rough','Meh','Okay','Good','Great'];
+const LEVELS = [[0,'Couch Starter'],[100,'Warm-Up Regular'],[250,'Sunday Walker'],[500,'Matcha Mover'],[900,'Club Regular'],[1500,'Club Captain'],[2500,'Beast Mode']];
+const PROMPTS = ['Show your post-workout face','Most colorful meal of the day','Your workout shoes','Where you moved today','Your water bottle','A snack you are proud of','Sunset or sunrise from your walk','Your favorite stretch','Today\'s outfit of the day (gym edition)','Your breakfast plate','A healthy swap you made','Your rest-day vibe','A green thing you ate','Mid-workout mirror selfie','Your workout playlist screen','Something that made you smile today','Meal prep flat lay','Your cozy recovery setup','The view from your walk','Your favorite fruit right now','A new recipe you tried','Your sweatiest selfie','A step-count screenshot','The best part of your day','Post-yoga calm','A treat with zero guilt','Your gym bag essentials','Hydration station','Something you are grateful for','Your strongest pose'];
 const DEF_REWARDS = [{t:'Loser buys smoothies',cost:150},{t:'Winner picks the movie',cost:250},{t:'Skip one group run',cost:400}];
 
 // ---------- state ----------
@@ -112,7 +112,7 @@ const BADGES = [
   ['pr','First personal record','trophy', c => c.pr >= 1],
   ['water','Hydration hero','drop', c => c.water >= 8],
   ['early','Early bird','sun', c => c.early >= 5],
-  ['hype','Hype queen','heart', c => c.given >= 25],
+  ['hype','Biggest cheerleader','heart', c => c.given >= 25],
   ['snap','Prompt pro','camera', c => c.snaps >= 5],
   ['chal','Challenger','trophy', c => c.ch >= 1],
   ['chef','Recipe sharer','heart', c => c.recipes >= 1],
@@ -130,7 +130,7 @@ const ICON = {
   crown: '<path d="M6 30l-1-17 8 7 7-11 7 11 8-7-1 17z"/>',
   moon: '<path d="M27 6a14 14 0 1 0 7 22A12 12 0 0 1 27 6z"/>',
 };
-const badgeSvg = n => `<svg viewBox="0 0 40 40" fill="var(--pink)" stroke="#3b0a2a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${ICON[n]}</svg>`;
+const badgeSvg = n => `<svg viewBox="0 0 40 40" fill="var(--primary)" stroke="#302B26" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${ICON[n]}</svg>`;
 const earned = id => { const c = badgeCtx(id); return BADGES.filter(b => b[3](c)).map(b => b[0]); };
 
 function pairsThisWeek() {
@@ -199,7 +199,7 @@ function avatar(id, cls = '') {
   return `<button class="av ${cls}" data-act="friend" data-id="${esc(id)}" aria-label="${esc(p.name || 'Friend')}'s profile">${url ? `<img src="${url}" alt="" loading="lazy">` : ini}</button>`;
 }
 function bar(pct, cls = '') { return `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div>`; }
-function ring(pct, label, color = 'var(--pink)') {
+function ring(pct, label, color = 'var(--primary)') {
   const r = 40, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
   return `<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b>${esc(label)}</b></div>`;
 }
@@ -210,7 +210,7 @@ const chipVal = (root, name) => { const el = root.querySelector(`[data-chips="${
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = $('#confetti'), ctx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
-  const cols = ['#ff4fa3', '#ffe27a', '#c9b3ff', '#9ff0cf', '#e0115f', '#ffffff'];
+  const cols = ['#354B38', '#B9C7A5', '#F2E4A5', '#F5F3EB', '#302B26', '#DCE3D0'];
   const bits = Array.from({ length: 160 }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .55, vx: (Math.random() - .5) * 16, vy: -Math.random() * 18 - 6, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6, s: Math.random() < .3 }));
   let f = 0;
   const tick = () => {
@@ -239,8 +239,8 @@ function render() {
   pending = false;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   if (!S.ready) return;
-  if (!S.me) { $('#view').innerHTML = `<div class="card pop" style="margin-top:24px"><h3>Almost there</h3><p>Glow Club isn't connected to its database yet. Fill in config.js (see the README).</p></div>`; return; }
-  if (!me()) { if (S.loaded.profiles) renderOnboard(); else if (S.stale) $('#view').innerHTML = `<div class="card pop" style="margin-top:24px"><h3>Can't reach the club yet</h3><p>Check your connection. Glow Club will load as soon as it can.</p></div>`; return; }
+  if (!S.me) { $('#view').innerHTML = `<div class="card pop" style="margin-top:24px"><h3>Almost there</h3><p>The Good Club isn't connected to its database yet. Fill in config.js (see the README).</p></div>`; return; }
+  if (!me()) { if (S.loaded.profiles) renderOnboard(); else if (S.stale) $('#view').innerHTML = `<div class="card pop" style="margin-top:24px"><h3>Can't reach the club yet</h3><p>Check your connection. The Good Club will load as soon as it can.</p></div>`; return; }
   const v = { today: viewToday, feed: viewFeed, squad: viewSquad, me: viewMe }[S.tab]();
   $('#view').innerHTML = (S.stale ? `<p class="note">Having trouble reaching the club. What you see may be out of date.</p>` : '') + v;
 }
@@ -250,9 +250,9 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending) rend
 function renderOnboard() {
   if ($('#onboard')) return;
   const p = { name: S.suggestName || '', bio: '', goals: [] };
-  $('#view').innerHTML = `<div class="hero"><svg class="blob" viewBox="0 0 200 200" aria-hidden="true"><path fill="var(--butter)" d="M45 30c30-25 90-25 120 5s30 90 0 120-95 35-125 5S15 55 45 30z"/><path d="M100 50l9 25 26 3-20 17 6 26-21-14-21 14 6-26-20-17 26-3z" fill="var(--cherry)"/></svg>
+  $('#view').innerHTML = `<div class="hero"><svg class="blob" viewBox="0 0 200 200" aria-hidden="true"><path fill="var(--butter)" d="M45 30c30-25 90-25 120 5s30 90 0 120-95 35-125 5S15 55 45 30z"/><path d="M100 50l9 25 26 3-20 17 6 26-21-14-21 14 6-26-20-17 26-3z" fill="var(--accent)"/></svg>
     <h1>Welcome to<br>the club!</h1><p class="sub">Make your profile so your friends know it's you.</p></div>
-    <form id="onboard" class="card">${profileFields(p)}<button class="btn wide" style="margin-top:18px">Let's glow</button></form><p class="note" style="text-align:center;margin-top:14px"><button type="button" class="btn ghost sm" data-act="signOut">Use a different account</button></p>`;
+    <form id="onboard" class="card">${profileFields(p)}<button class="btn wide" style="margin-top:18px">Join the club</button></form><p class="note" style="text-align:center;margin-top:14px"><button type="button" class="btn ghost sm" data-act="signOut">Use a different account</button></p>`;
 }
 function profileFields(p) {
   const t = p.targets || {};
@@ -329,7 +329,7 @@ function fmtHour(h) { const d = new Date(); d.setHours(h, 0); return d.toLocaleT
 function patterns() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today(), i - 6)); const rows = [['Sleep', 's', 12], ['Mood', 'mo', 5], ['Energy', 'e', 5]];
   if (!days.some(k => dayOf(S.me, k).ci)) return '';
-  return `<p class="f" style="font-weight:800;margin-top:16px">Your last 7 days</p>` + rows.map(([l, f, max]) => `<div class="row" style="gap:8px;margin-top:6px"><span style="width:56px;font-size:13px;font-weight:700">${l}</span><div class="row grow" style="flex:1;gap:4px;align-items:end;height:34px">${days.map(k => { const v = num(dayOf(S.me, k)[f]); return `<div title="${esc(niceDate(k))}: ${v}" style="flex:1;height:${Math.max(6, v / max * 100)}%;background:${v ? 'var(--ink-on-pink)' : '#3b0a2a33'};border-radius:6px"></div>`; }).join('')}</div></div>`).join('');
+  return `<p class="f" style="font-weight:800;margin-top:16px">Your last 7 days</p>` + rows.map(([l, f, max]) => `<div class="row" style="gap:8px;margin-top:6px"><span style="width:56px;font-size:13px;font-weight:700">${l}</span><div class="row grow" style="flex:1;gap:4px;align-items:end;height:34px">${days.map(k => { const v = num(dayOf(S.me, k)[f]); return `<div title="${esc(niceDate(k))}: ${v}" style="flex:1;height:${Math.max(6, v / max * 100)}%;background:${v ? 'var(--on-light)' : '#302B2626'};border-radius:6px"></div>`; }).join('')}</div></div>`).join('');
 }
 function dueReminders() {
   const rem = me()?.rem || {}, now = new Date(), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`, k = today(), out = [];
@@ -362,7 +362,7 @@ function postCard(p) {
     ${photo ? `<img class="pic" src="${photo}" alt="" loading="lazy">` : ''}
     ${p.priv ? '' : `<div class="ft"><div class="rx">${REACTS.map(e => `<button data-act="react" data-id="${esc(p.id)}" data-e="${e}" class="${p.r?.[S.me] === e ? 'on' : ''}" aria-label="React ${e}">${e}${counts[e] ? `<small>${counts[e]}</small>` : ''}</button>`).join('')}</div>
     ${comments.map(([, c]) => `<p class="cm"><b>${esc(nameOf(c.u))}</b>${esc(c.t)}</p>`).join('')}
-    <form class="cmf" data-act="comment" data-id="${esc(p.id)}"><input type="text" maxlength="280" placeholder="Hype them up…" aria-label="Comment"><button class="btn sm">Send</button></form></div>`}</article>`;
+    <form class="cmf" data-act="comment" data-id="${esc(p.id)}"><input type="text" maxlength="280" placeholder="Cheer them on…" aria-label="Comment"><button class="btn sm">Send</button></form></div>`}</article>`;
 }
 function viewFeed() {
   const f = 'all', list = [...S.posts, ...S.mine.filter(p => p.k && p.k !== 'favs' && p.k !== 'progress')].sort((a, b) => b.at - a.at)
@@ -394,7 +394,7 @@ function squadFriends() {
   const rows = ids.map(id => ({ id, s: stepsBetween(id, per[0], k) })).sort((a, b) => b.s - a.s);
   const max = Math.max(1, ...rows.map(r => r.s)), mine = stepsOn(S.me, k), target = num(me().targets?.steps) || 10000, n = Object.keys(S.profiles).length;
   const invite = `<div class="card pop"><div class="row sp" style="align-items:flex-start"><div><h3>Invite your friends</h3><p class="muted">${n} ${n === 1 ? 'member' : 'members'} so far. Anyone who joins with your link follows you automatically.</p></div></div>
-    <div class="row" style="gap:14px;margin-top:10px;align-items:center"><div style="width:120px;flex:none;background:#fff;border-radius:14px;padding:6px;border:2px solid var(--ink-on-pink)" aria-label="QR code to join">${qrSvg(inviteUrl())}</div>
+    <div class="row" style="gap:14px;margin-top:10px;align-items:center"><div style="width:120px;flex:none;background:#fff;border-radius:14px;padding:6px;border:2px solid var(--on-light)" aria-label="QR code to join">${qrSvg(inviteUrl())}</div>
     <div style="display:grid;gap:8px;flex:1"><button class="btn" data-act="shareInvite">Share invite</button><button class="btn ghost" data-act="copyInvite">Copy link</button></div></div>
     <p class="note">Friends can scan the code from your screen, or you can text them the link.</p></div>`;
   let h = `<div class="card mint"><h3>Your steps today</h3><div class="row" style="gap:12px;margin-top:6px"><div style="width:96px">${ring(mine / target * 100, mine >= 1000 ? (mine / 1000).toFixed(1) + 'k' : String(mine))}</div>
@@ -502,7 +502,7 @@ function squadRecap() {
   const ma = k.slice(0, 8) + '01', lmEnd = addDays(ma, -1), lma = lmEnd.slice(0, 8) + '01';
   const st = Object.fromEntries(ids.map(id => [id, periodStats(id, ma, k)])), last = Object.fromEntries(ids.map(id => [id, points(id, lma, lmEnd, false)]));
   const pick = (f, min = 1) => { let best = null, bv = min - 1e-9; for (const id of ids) { const v = f(id); if (v > bv) { bv = v; best = id; } } return best ? { id: best, v: bv } : null; };
-  const awards = [['Most Improved', pick(id => st[id].pts - last[id]), v => `+${fmt(v)} points vs last month`], ['Hype Person of the Month', pick(id => st[id].given), v => `${fmt(v)} reactions and comments`], ['Snack Queen', pick(id => st[id].snacks), v => `${fmt(v)} snacks logged`],
+  const awards = [['Most Improved', pick(id => st[id].pts - last[id]), v => `+${fmt(v)} points vs last month`], ['Biggest Cheerleader of the Month', pick(id => st[id].given), v => `${fmt(v)} reactions and comments`], ['Snack of the Month', pick(id => st[id].snacks), v => `${fmt(v)} snacks logged`],
     ['Hydration Hero', pick(id => st[id].water), v => `${fmt(v)} glasses of water`], ['Early Bird', pick(id => st[id].early), v => `${fmt(v)} workouts before 8 AM`], ['Beast of the Month', pick(id => st[id].min), v => `${fmt(v)} active minutes`]];
   h += `<h2>${esc(parseD(k).toLocaleDateString(undefined, { month: 'long' }))} awards so far</h2><div class="grid2">${awards.map(([t, w, d]) => `<div class="card ${w ? 'lil' : ''}" style="margin:0"><p class="muted">${esc(t)}</p>${w ? `<div class="row" style="margin-top:8px">${avatar(w.id, 'sm')}<b>${esc(nameOf(w.id))}</b></div><p class="note">${esc(d(w.v))}</p>` : '<p style="margin-top:8px">Up for grabs</p>'}</div>`).join('')}</div>`;
   // weekly recap
@@ -518,7 +518,7 @@ function wrappedSheet() {
   const y = String(parseD(today()).getFullYear()), a = y + '-01-01', b = y + '-12-31', ids = Object.keys(S.profiles);
   const all = ids.map(id => ({ id, ...periodStats(id, a, b), longest: longestStreak(id, a, b) }));
   const sum = f => all.reduce((s, x) => s + x[f], 0);
-  const slides = [`<div><p><b>Glow Club Wrapped</b></p><p class="huge">${y}</p></div><p>Together we logged <b>${fmt(sum('wo'))}</b> workouts and <b>${fmt(sum('min'))}</b> active minutes.</p>`,
+  const slides = [`<div><p><b>The Good Club Wrapped</b></p><p class="huge">${y}</p></div><p>Together we logged <b>${fmt(sum('wo'))}</b> workouts and <b>${fmt(sum('min'))}</b> active minutes.</p>`,
     `<div><p><b>Miles as a crew</b></p><p class="huge">${sum('miles').toFixed(0)}</p></div><p>Plus <b>${fmt(sum('water'))}</b> glasses of water and <b>${fmt(sum('healthy'))}</b> healthy meals.</p>`];
   for (const s of all) slides.push(`<div><p><b>${esc(nameOf(s.id))}</b></p><p class="huge">${fmt(s.pts)}</p><p>points this year</p></div><div><p><b>${s.wo}</b> workouts · <b>${fmt(s.min)}</b> minutes</p><p>Favorite move: <b>${esc(WNAME[s.top] || 'still deciding')}</b></p><p>Longest streak: <b>${s.longest}</b> days</p><p>Personal records: <b>${s.pr.length}</b></p></div>`);
   openSheet(`<h2>Wrapped ${esc(y)}</h2><div class="stories" id="stories" tabindex="0">${slides.map(s => `<div class="story">${s}</div>`).join('')}</div><div class="actions"><button class="btn ghost" data-act="story" data-d="-1">Previous</button><button class="btn" data-act="story" data-d="1">Next</button></div>`);
@@ -544,7 +544,7 @@ function viewMe() {
   h += prog.length ? prog.map(x => `<div class="tl">${blobUrl(x.photo) ? `<img src="${blobUrl(x.photo)}" alt="Progress photo" loading="lazy">` : '<div class="card" style="margin:0;aspect-ratio:3/4"></div>'}<div><b>${esc(niceDate(x.d))}</b> <span class="tag">${x.priv ? 'just me' : 'shared'}</span><p style="margin-top:6px">${esc(x.notes || '')}</p><button class="btn ghost sm" style="margin-top:8px" data-act="delPost" data-id="${esc(x.id)}" data-priv="${x.priv ? 1 : ''}">Delete</button></div></div>`).join('') : `<div class="empty">Your first check-in photo goes here. Future you will thank you.</div>`;
   h += `</div>`;
   if (S.favs.length) h += `<div class="card"><h3>Favorite workouts</h3>${S.favs.map((f, i) => `<div class="li"><b class="grow">${esc(f.label)}</b><button class="btn ghost sm" data-act="delFav" data-i="${i}">Remove</button></div>`).join('')}</div>`;
-  h += `<div class="card"><h3>Invite friends</h3><p class="muted">Send them this link. They pick a username and password, then make a profile.</p><div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="shareInvite">Share invite</button><button class="btn alt sm" data-act="copyInvite">Copy link</button></div><p class="note">Add Glow Club to your home screen: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.</p></div>
+  h += `<div class="card"><h3>Invite friends</h3><p class="muted">Send them this link. They pick a username and password, then make a profile.</p><div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="shareInvite">Share invite</button><button class="btn alt sm" data-act="copyInvite">Copy link</button></div><p class="note">Add The Good Club to your home screen: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.</p></div>
     <p class="note" style="text-align:center;margin-top:18px">Signed in as ${esc(window.Backend?.email() || '')} · <button class="btn ghost sm" data-act="signOut">Sign out</button></p>`;
   return h;
 }
@@ -555,7 +555,7 @@ function editProfileSheet() {
     <label class="toggle">Show my calories to friends<input type="checkbox" id="pvCal"${pv.cal ? ' checked' : ''}></label>
     <label class="toggle">Show my meal photos in the feed<input type="checkbox" id="pvPh"${pv.photos !== false ? ' checked' : ''}></label>
     <label class="toggle">New logs are "just me" by default<input type="checkbox" id="pvDef"${pv.def ? ' checked' : ''}></label>
-    <label class="f">Reminders</label><p class="muted">Shown as nudges when you open Glow Club after these times.</p>
+    <label class="f">Reminders</label><p class="muted">Shown as nudges when you open The Good Club after these times.</p>
     <div class="grid2"><div><label class="muted" for="rmMove">Workout</label><input type="time" id="rmMove" value="${esc(r.move || '')}"></div><div><label class="muted" for="rmMeal">Log meals</label><input type="time" id="rmMeal" value="${esc(r.meal || '')}"></div></div>
     <label class="toggle">Water nudges through the day<input type="checkbox" id="rmWater"${r.water ? ' checked' : ''}></label>
     <div class="actions"><button type="button" class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn">Save</button></div></form>`);
@@ -606,7 +606,7 @@ let photoBlob = null;
 async function submitLog(form) {
   const kind = S.draft?.kind || 'workout', q = s => form.querySelector(s), k = today(), now = Date.now();
   const priv = !!q('#lgPriv')?.checked, btn = q('#logSave'); btn.disabled = true; btn.textContent = 'Saving…';
-  if (kind === 'steps') { const v = Math.round(num(q('#lgStepsTotal').value)); btn.disabled = false; btn.textContent = 'Save'; if (!v || v > 150000) return toast('Type today\'s total steps.'); if (await saveDay(k, { st: v })) { closeSheet(); const t = num(me().targets?.steps) || 10000; if (v >= t) { confetti(); toast('Step goal smashed!'); } else toast(`${fmt(v)} steps saved!`); } return; }
+  if (kind === 'steps') { const v = Math.round(num(q('#lgStepsTotal').value)); btn.disabled = false; btn.textContent = 'Save'; if (!v || v > 150000) return toast('Type today\'s total steps.'); if (await saveDay(k, { st: v })) { closeSheet(); const t = num(me().targets?.steps) || 10000; if (v >= t) { confetti(); toast('Step goal reached. Nice work.'); } else toast(`${fmt(v)} steps saved!`); } return; }
   const before = new Set(earned(S.me));
   try {
     const p = { u: S.me, k: kind, at: now, d: k, notes: q('#lgNotes')?.value.trim() || '' };
@@ -685,7 +685,7 @@ document.addEventListener('submit', async e => {
       const base = f.id === 'pf' ? { ...me() } : { joined: Date.now(), spent: 0, redeemed: [], priv: { photos: true }, follows: inv && inv !== S.me && /^[0-9a-f-]{36}$/.test(inv) ? { [inv]: true } : {}, ...(inv ? { invitedBy: inv } : {}) };
       const p = await readProfileForm(f, base); if (!p) return;
       if (f.id === 'pf') { p.priv = { cal: f.querySelector('#pvCal').checked, photos: f.querySelector('#pvPh').checked, def: f.querySelector('#pvDef').checked }; p.rem = { move: f.querySelector('#rmMove').value || null, meal: f.querySelector('#rmMeal').value || null, water: f.querySelector('#rmWater').checked }; }
-      if (await save('profiles/' + S.me, p)) { S.profiles[S.me] = p; if (f.id === 'pf') closeSheet(); else { confetti(); toast('Welcome to Glow Club!'); $('#view').innerHTML = ''; } render(); }
+      if (await save('profiles/' + S.me, p)) { S.profiles[S.me] = p; if (f.id === 'pf') closeSheet(); else { confetti(); toast('Welcome to The Good Club!'); $('#view').innerHTML = ''; } render(); }
     } finally { b.disabled = false; }
   } else if (f.id === 'logForm') submitLog(f);
   else if (f.dataset.act === 'comment') {
@@ -703,7 +703,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.act === 'goal') {
     const key = `${S.me}_${weekStart(today())}`, w = S.weeks[key]; if (!w) return;
     const goals = w.goals.map((g, i) => i === num(el.dataset.i) ? { ...g, done: el.checked } : g);
-    S.weeks[key] = { ...w, goals }; if (el.checked) { toast('Goal crushed! +5'); if (goals.every(g => g.done)) confetti(); }
+    S.weeks[key] = { ...w, goals }; if (el.checked) { toast('Goal done. +5'); if (goals.every(g => g.done)) confetti(); }
     el.blur(); await patch('weeks/' + key, { goals }); render();
   }
 });
@@ -728,8 +728,8 @@ const ACTIONS = {
   board: t => { S.board = t.dataset.v; render(); },
   follow: async (t, id) => { const v = !following().has(id); const p = me(); S.profiles[S.me] = { ...p, follows: { ...(p.follows || {}), [id]: v } }; if (v) S.scope = S.scope || 'following'; render(); if ($('#sheetWrap').hidden === false) friendSheet(id); if (await patch('profiles/' + S.me, { follows: { [id]: v } }) && v) toast(`Following ${nameOf(id)}!`); },
   stepsT: t => { S.steps = t.dataset.v; render(); },
-  saveSteps: async () => { const el = $('#stepsIn'), v = Math.round(num(el.value)); if (!el.value || v < 0 || v > 150000) return toast('Type today\'s total steps.'); el.blur(); el.value = ''; if (await saveDay(today(), { st: v })) { const t = num(me().targets?.steps) || 10000; if (v >= t) { confetti(); toast('Step goal smashed!'); } else toast(`${fmt(v)} steps saved. ${fmt(t - v)} to go!`); } render(); },
-  shareInvite: async () => { const url = inviteUrl(), text = `Join me on Glow Club! We log workouts, cheer each other on and race on steps.`; if (navigator.share) { try { await navigator.share({ title: 'Glow Club', text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite copied. Paste it in the group chat!'); } catch { toast('Copy the link from Copy link instead.'); } },
+  saveSteps: async () => { const el = $('#stepsIn'), v = Math.round(num(el.value)); if (!el.value || v < 0 || v > 150000) return toast('Type today\'s total steps.'); el.blur(); el.value = ''; if (await saveDay(today(), { st: v })) { const t = num(me().targets?.steps) || 10000; if (v >= t) { confetti(); toast('Step goal reached. Nice work.'); } else toast(`${fmt(v)} steps saved. ${fmt(t - v)} to go!`); } render(); },
+  shareInvite: async () => { const url = inviteUrl(), text = `Join me at The Good Club. We move, eat well and show up for each other.`; if (navigator.share) { try { await navigator.share({ title: 'The Good Club', text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite copied. Paste it in the group chat!'); } catch { toast('Copy the link from Copy link instead.'); } },
   copyInvite: async () => { try { await navigator.clipboard.writeText(inviteUrl()); toast('Link copied!'); } catch { toast('Couldn\'t copy. Try Share invite.'); } },
   copyLink: async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('Link copied. Send it to the group chat!'); } catch { toast('Copy the link above by hand.'); } },
   signOut: () => window.Backend.signOut(),
@@ -819,7 +819,7 @@ async function boot() {
   sub(db.collection('profiles'), 'profiles', s => { S.profiles = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); });
   let firstPosts = true;
   sub(db.collection('posts').orderBy('at', 'desc').limit(1000), 'posts', s => {
-    if (!firstPosts && !s.metadata.fromCache) for (const ch of s.docChanges()) { const p = ch.doc.data(); if (ch.type === 'added' && p.u !== S.me && following().has(p.u) && p.at > Date.now() - 600000) toast(p.k === 'workout' ? `${nameOf(p.u)} just ${VERB[p.ty] || 'got moving'}. Your turn!` : `${nameOf(p.u)} just posted. Go hype them up!`); }
+    if (!firstPosts && !s.metadata.fromCache) for (const ch of s.docChanges()) { const p = ch.doc.data(); if (ch.type === 'added' && p.u !== S.me && following().has(p.u) && p.at > Date.now() - 600000) toast(p.k === 'workout' ? `${nameOf(p.u)} just ${VERB[p.ty] || 'got moving'}. Your turn!` : `${nameOf(p.u)} just posted. Go cheer them on!`); }
     if (!s.metadata.fromCache) firstPosts = false; S.posts = toList(s);
   });
   sub(db.collection('data/users/' + S.me), 'mine', s => { const all = toList(s); S.mine = all.filter(x => x.id !== 'favs'); S.favs = all.find(x => x.id === 'favs')?.list || []; });

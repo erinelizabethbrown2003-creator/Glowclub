@@ -1,4 +1,4 @@
-# Glow Club
+# The Good Club
 
 A pink, playful fitness and healthy-living app for our friend group. Friends log workouts, meals, water, sleep and mood. They follow each other, react and comment in a shared feed, and compete on a leaderboard with streaks, points, badges and group challenges.
 

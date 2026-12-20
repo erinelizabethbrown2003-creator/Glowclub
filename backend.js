@@ -1,4 +1,4 @@
-/* Glow Club backend: Supabase sign-in, a small document store, photo storage
+/* The Good Club backend: Supabase sign-in, a small document store, photo storage
    and the calorie helper. app.js talks only to window.Backend. */
 {
 const cfg = window.GLOW_CONFIG || {};
@@ -145,13 +145,13 @@ function loginScreen(msg) {
   const v = document.getElementById('view');
   let mode = localStorage.getItem('glow:hasAccount') ? 'in' : 'join';
   const draw = () => {
-    v.innerHTML = `<div class="hero"><h1>Glow Club</h1><p class="sub">Our little corner for workouts, snacks and hype.</p></div>
+    v.innerHTML = `<div class="hero"><h1>The Good Club</h1><p class="sub">Healthy living is better together. Show up for yourself and each other.</p></div>
     <div class="seg" style="padding-top:16px">${[['join', 'I\'m new'], ['in', 'I have an account']].map(([k, l]) => `<button type="button" data-mode="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <form id="login" class="card" style="margin-top:8px"><h3>${mode === 'join' ? 'Make your account' : 'Welcome back'}</h3>
     <p class="muted">${mode === 'join' ? 'Pick a username and password. You\'ll set up your profile next.' : 'Sign in with your username and password.'}</p>
-    <label class="f" for="lgUser">Username</label><input type="text" id="lgUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required placeholder="e.g. erin_glows">
+    <label class="f" for="lgUser">Username</label><input type="text" id="lgUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required placeholder="e.g. erin_walks">
     <label class="f" for="lgPass">Password</label><input type="password" id="lgPass" autocomplete="${mode === 'join' ? 'new-password' : 'current-password'}" minlength="6" required placeholder="At least 6 characters">
-    <button class="btn wide" style="margin-top:16px" id="lgBtn">${mode === 'join' ? 'Join Glow Club' : 'Sign in'}</button>
+    <button class="btn wide" style="margin-top:16px" id="lgBtn">${mode === 'join' ? 'Join the club' : 'Sign in'}</button>
     <p class="note" id="lgMsg" aria-live="polite">${msg || ''}</p>
     ${mode === 'in' ? '<p class="note">Forgot your password? Ask the club owner to reset it for you.</p>' : ''}</form>`;
     v.querySelectorAll('[data-mode]').forEach(x => x.addEventListener('click', () => { mode = x.dataset.mode; msg = ''; draw(); }));
@@ -165,7 +165,7 @@ function loginScreen(msg) {
       try {
         const email = `${u}@${USER_DOMAIN}`;
         if (mode === 'join') {
-          if (cfg.allowSignups === false) { m.textContent = 'Glow Club isn\'t taking new members right now. Ask the club owner.'; return; }
+          if (cfg.allowSignups === false) { m.textContent = 'The Good Club isn\'t taking new members right now. Ask the club owner.'; return; }
           const { data, error } = await sb.auth.signUp({ email, password: pw });
           if (error) { m.textContent = /already registered|already exists/i.test(error.message) ? 'That username is taken. Try another one, or sign in.' : error.message; return; }
           if (!data.session) { m.textContent = 'Your account was made, but the club owner needs to turn off "Confirm email" in Supabase first.'; return; }
@@ -174,7 +174,7 @@ function loginScreen(msg) {
           if (error) { m.textContent = 'That username and password don\'t match. Check them and try again.'; return; }
         }
         localStorage.setItem('glow:hasAccount', '1');
-      } catch { m.textContent = 'Couldn\'t reach Glow Club. Check your connection.'; }
+      } catch { m.textContent = 'Couldn\'t reach The Good Club. Check your connection.'; }
       finally { b.disabled = false; }
     });
   };
