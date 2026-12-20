@@ -1,5 +1,5 @@
 // Keeps the app shell available so Glow Club opens fast from the home screen.
-const CACHE = 'glow-v3';
+const CACHE = 'glow-v4';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'backend.js', 'config.js', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

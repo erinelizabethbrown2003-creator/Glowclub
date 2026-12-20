@@ -278,61 +278,52 @@ async function readProfileForm(root, base) {
 
 // ---------- TODAY ----------
 function viewToday() {
-  const p = me(), k = today(), st = streak(S.me), lt = lifetime(S.me), lv = level(lt), wk = points(S.me, weekStart(k), k, true);
-  const hour = new Date().getHours(); const hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Hey' : 'Evening';
+  const p = me(), k = today(), st = streak(S.me), lt = lifetime(S.me), lv = level(lt);
+  const hour = new Date().getHours(), hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Hi' : 'Good evening';
   const mine = allPosts(S.me).filter(x => x.d === k), wos = mine.filter(x => x.k === 'workout'), meals = mine.filter(x => x.k === 'meal');
-  const day = dayOf(S.me, k), t = p.targets || {}, wT = num(t.water) || 8, cal = meals.reduce((s, m) => s + num(m.cal), 0);
-  let h = `<div class="hero"><svg class="blob" viewBox="0 0 200 200" aria-hidden="true"><path fill="var(--lilac)" d="M45 30c30-25 90-25 120 5s30 90 0 120-95 35-125 5S15 55 45 30z"/><path d="M100 60l8 22 23 2-18 15 6 23-19-13-19 13 6-23-18-15 23-2z" fill="var(--butter)" stroke="#3b0a2a" stroke-width="3" stroke-linejoin="round"/></svg>
-    <h1>${hi}, ${esc(p.name.split(' ')[0])}</h1><p class="sub">${esc(niceDate(k))} · ${wos.length ? 'You already moved today. Love that.' : 'Your glow is waiting.'}</p>
-    <div class="stats"><div class="stat"><b>${st.n}</b><span>day streak${st.freezeLeft ? '' : ' (freeze used)'}</span></div><div class="stat"><b>${fmt(wk)}</b><span>points this week</span></div><div class="stat"><b>${fmt(lt - num(p.spent))}</b><span>points to spend</span></div></div>
-    <div class="lvl"><div class="row sp"><span>${esc(lv.title)}</span><span>${lv.next ? `${fmt(lv.next - lt)} to ${esc(lv.nextTitle)}` : 'Top level!'}</span></div>${bar(lv.pct)}</div></div>`;
-
-  // alerts
-  for (const pk of S.pokes.filter(x => !x.seen)) h += `<div class="card pop row sp"><div><b>${esc(nameOf(pk.from))} says get moving!</b><p class="muted">${esc(ago(pk.at))}</p></div><button class="btn sm" data-act="pokeSeen" data-id="${esc(pk.id)}">On it</button></div>`;
-  const lastSeen = ls.get('seen', 0); const fresh = S.posts.filter(x => x.u !== S.me && following().has(x.u) && x.k === 'workout' && x.at > lastSeen).slice(0, 1)[0];
-  if (fresh) h += `<div class="card lil row sp"><p><b>${esc(nameOf(fresh.u))}</b> just ${esc(VERB[fresh.ty] || 'got moving')}. Your turn!</p><button class="btn sm alt" data-act="tab" data-tab="feed">See it</button></div>`;
-  const th = typicalHour(S.me);
-  if (th != null && !wos.length && hour >= th + 1) h += `<div class="card mint"><b>Gentle nudge:</b> you usually move around ${esc(fmtHour(th))}. Even a 10 minute walk keeps the streak alive.</div>`;
-  for (const r of dueReminders()) h += `<div class="card mint">${esc(r)}</div>`;
-
-  // move
-  h += `<div class="card"><div class="row sp"><h3>Today's moves</h3><button class="btn sm" data-act="log" data-kind="workout">Log workout</button></div>`;
-  h += wos.length ? wos.map(w => `<div class="li"><div class="grow"><b>${esc(WNAME[w.ty] || 'Workout')}</b> ${w.dur ? `· ${esc(w.dur)} min` : ''} ${w.dist ? `· ${esc(w.dist)} mi` : ''} ${w.pr ? '<span class="tag pr">PR</span>' : ''}</div><span class="muted">+${postPts(w)}</span></div>`).join('') : `<p class="muted">Nothing yet. Rest days, stretching and recovery count too.</p>`;
-  if (S.favs.length) h += `<p class="f" style="font-weight:800;margin-top:12px">Quick re-log</p><div class="chips">${S.favs.map((f, i) => `<button class="chip" data-act="fav" data-i="${i}">${esc(f.label)}</button>`).join('')}</div>`;
+  const day = dayOf(S.me, k), t = p.targets || {}, wT = num(t.water) || 8, steps = stepsOn(S.me, k), sT = num(t.steps) || 10000;
+  const done = [wos.length > 0, meals.length > 0, steps > 0, !!day.ci].filter(Boolean).length;
+  // 1. Your day at a glance
+  let h = `<div class="hero"><h1>${hi}, ${esc(p.name.split(' ')[0])}</h1><p class="sub">${done === 4 ? 'You did everything today. Amazing!' : `${done} of 4 things done today`}</p>
+    <div class="stats"><div class="stat"><b>${st.n}</b><span>day streak</span></div><div class="stat"><b>${steps >= 1000 ? (steps / 1000).toFixed(1) + 'k' : fmt(steps)}</b><span>steps</span></div><div class="stat"><b>${fmt(lt)}</b><span>points</span></div></div>
+    <div class="lvl"><div class="row sp"><span>Level: ${esc(lv.title)}</span><span>${lv.next ? `${fmt(lv.next - lt)} pts to go` : 'Top level!'}</span></div>${bar(lv.pct)}</div></div>`;
+  // pokes only (the important alert)
+  for (const pk of S.pokes.filter(x => !x.seen)) h += `<div class="card pop row sp"><b>${esc(nameOf(pk.from))} says get moving!</b><button class="btn sm" data-act="pokeSeen" data-id="${esc(pk.id)}">On it</button></div>`;
+  // 2. Today's checklist: one row per thing, one button each
+  const row = (ok, title, sub, act, kind, label) => `<div class="li todo${ok ? ' ok' : ''}"><span class="tick" aria-hidden="true">${ok ? '✓' : ''}</span><div class="grow"><b>${title}</b><p class="muted">${sub}</p></div><button class="btn sm${ok ? ' ghost' : ''}" data-act="${act}"${kind ? ` data-kind="${kind}"` : ''}>${label}</button></div>`;
+  h += `<h2>Today</h2><div class="card">`
+    + row(wos.length, 'Move your body', wos.length ? wos.map(w => esc(WNAME[w.ty] || 'Workout') + (w.dur ? ` ${esc(w.dur)} min` : '')).join(', ') : 'Any workout, walk, stretch or rest day', 'log', 'workout', wos.length ? 'Add' : 'Log it')
+    + row(meals.length, 'Log your food', meals.length ? `${meals.length} logged${bp() ? '' : ` · ${fmt(meals.reduce((s, m) => s + num(m.cal), 0))} cal`}` : 'Snap a photo of a meal or snack', 'log', 'meal', meals.length ? 'Add' : 'Log it')
+    + row(steps > 0, 'Add your steps', steps ? `${fmt(steps)} of ${fmt(sT)}` : 'Copy them from your phone or watch', 'log', 'steps', steps ? 'Update' : 'Add')
+    + row(!!day.ci, 'Check in', day.ci ? `Slept ${day.s} hrs · feeling ${MOODS[(day.mo || 3) - 1].toLowerCase()}` : 'How you slept and how you feel', 'checkinSheet', '', day.ci ? 'Edit' : 'Check in')
+    + `</div>`;
+  // 3. Water
+  h += `<div class="card"><div class="row sp"><h3 style="margin:0">Water</h3><span class="muted">${num(day.w)} of ${wT} glasses</span></div><p class="muted">Tap a glass each time you drink one.</p><div class="water">${Array.from({ length: Math.max(wT, num(day.w)) }, (_, i) => `<button data-act="water" data-n="${i + 1}" class="${i < num(day.w) ? 'on' : ''}" aria-label="${i + 1} glasses"></button>`).join('')}</div></div>`;
+  // 4. Friends
+  const parts = partnersOf(S.me);
+  if (parts.length) h += `<div class="card lil"><h3>Your buddy this week</h3>${parts.map(id => `<div class="li">${avatar(id)}<div class="grow"><b>${esc(nameOf(id))}</b><p class="muted">${loggedToday(id) ? 'Already active today' : 'Not active yet today'}</p></div>${loggedToday(id) ? '' : `<button class="btn sm alt" data-act="poke" data-id="${esc(id)}">Nudge</button>`}</div>`).join('')}</div>`;
+  // 5. Weekly goals (small)
+  const wkey = `${S.me}_${weekStart(k)}`, wg = S.weeks[wkey];
+  h += `<div class="card"><h3>This week's goals</h3>`;
+  h += wg?.goals?.length ? wg.goals.map((g, i) => `<label class="goal${g.done ? ' done' : ''}"><input type="checkbox" data-act="goal" data-i="${i}"${g.done ? ' checked' : ''}><span>${esc(g.t)}</span></label>`).join('') : `<p class="muted">Pick up to 3 small goals for the week.</p><button class="btn sm alt" style="margin-top:10px" data-act="goalsSheet">Set goals</button>`;
   h += `</div>`;
-
-  // fuel
-  h += `<div class="card"><div class="row sp"><h3>Fuel and water</h3><button class="btn sm" data-act="log" data-kind="meal">Log food</button></div><div class="row" style="align-items:center;gap:16px">`;
-  if (!bp()) { const ct = num(t.cal); h += `<div style="width:96px">${ring(ct ? cal / ct * 100 : (cal ? 100 : 0), fmt(cal))}</div><div class="grow"><b>${fmt(cal)}${ct ? ` of ${fmt(ct)}` : ''} cal</b><p class="muted">${meals.length} meal${meals.length === 1 ? '' : 's'} logged · ${meals.filter(m => m.healthy).length} healthy</p></div>`; }
-  else h += `<div style="width:96px">${ring(Math.min(100, meals.length / 3 * 100), String(meals.length))}</div><div class="grow"><b>${meals.length} meal${meals.length === 1 ? '' : 's'} logged</b><p class="muted">${meals.filter(m => m.healthy).length} felt nourishing. Listen to your body.</p></div>`;
-  h += `</div>${meals.length ? meals.map(m => `<div class="li"><div class="grow"><b>${esc(m.name || 'Something tasty')}</b> <span class="muted">${esc(m.slot || '')}</span> ${m.cheat ? '<span class="tag cheat">treat day</span>' : ''}</div>${bp() ? '' : `<span class="muted">${m.cal ? fmt(m.cal) + ' cal' : ''}</span>`}</div>`).join('') : ''}
-    <p class="f" style="font-weight:800;margin-top:12px">Water · ${num(day.w)} of ${wT} glasses</p><div class="water">${Array.from({ length: Math.max(wT, num(day.w)) }, (_, i) => `<button data-act="water" data-n="${i + 1}" class="${i < num(day.w) ? 'on' : ''}" aria-label="${i + 1} glasses"></button>`).join('')}</div></div>`;
-
-  // check-in
-  h += `<div class="card lil"><h3>Daily check-in</h3><p class="muted">How are you really doing? Patterns show up over time.</p>
-    <label class="f" for="ciSleep">Sleep: <span id="ciSleepV">${day.s ?? 7}</span> hours</label><input type="range" id="ciSleep" min="0" max="12" step="0.5" value="${day.s ?? 7}">
+  // 6. Photo prompt (one line)
+  const pr = PROMPTS[Math.floor(parseD(k).getTime() / 864e5) % PROMPTS.length];
+  h += `<div class="card pop row sp"><div><p class="muted">Photo of the day</p><b>${esc(pr)}</b></div><button class="btn sm" data-act="log" data-kind="snap">Post</button></div>`;
+  return h;
+}
+function checkinSheet() {
+  const day = dayOf(S.me, today());
+  openSheet(`<h2>Check in</h2><p class="muted">Takes 10 seconds. Over time you'll see how sleep and mood connect.</p>
+    <label class="f" for="ciSleep">Hours of sleep: <span id="ciSleepV">${day.s ?? 7}</span></label><input type="range" id="ciSleep" min="0" max="12" step="0.5" value="${day.s ?? 7}">
     <label class="f" for="ciMood">Mood: <span id="ciMoodV">${MOODS[(day.mo ?? 3) - 1]}</span></label><input type="range" id="ciMood" min="1" max="5" value="${day.mo ?? 3}">
     <label class="f" for="ciEnergy">Energy: <span id="ciEnergyV">${MOODS[(day.e ?? 3) - 1]}</span></label><input type="range" id="ciEnergy" min="1" max="5" value="${day.e ?? 3}">
-    <label class="f" for="ciSteps">Steps today</label><input type="number" id="ciSteps" inputmode="numeric" value="${esc(day.st ?? '')}" placeholder="${t.steps ? 'Target ' + fmt(t.steps) : 'From your phone or watch'}">
-    <button class="btn wide" style="margin-top:14px" data-act="checkin">${day.ci ? 'Update check-in' : 'Save check-in (+2)'}</button>${patterns()}</div>`;
-
-  // weekly goals
-  const wkey = `${S.me}_${weekStart(k)}`, wg = S.weeks[wkey];
-  h += `<div class="card"><h3>This week's three small goals</h3>`;
-  if (wg?.goals?.length) h += wg.goals.map((g, i) => `<label class="goal${g.done ? ' done' : ''}"><input type="checkbox" data-act="goal" data-i="${i}"${g.done ? ' checked' : ''}><span>${esc(g.t)}</span></label>`).join('') + `<p class="note">Each one you check off is worth 5 points.</p>`;
-  else h += `<p class="muted">${parseD(k).getDay() === 0 ? 'It\'s goal-setting Sunday!' : 'No goals yet this week.'} Pick three small, doable things.</p>${[0,1,2].map(i => `<input type="text" id="wg${i}" maxlength="80" style="margin-top:8px" placeholder="${['Drink 8 glasses three days','Walk after dinner twice','Try one new recipe'][i]}">`).join('')}<button class="btn wide alt" style="margin-top:12px" data-act="saveGoals">Set my goals</button>`;
-  h += `</div>`;
-
-  // prompt
-  const pr = PROMPTS[Math.floor(parseD(k).getTime() / 864e5) % PROMPTS.length];
-  const snaps = S.posts.filter(x => x.k === 'snap' && x.d === k);
-  h += `<div class="card pop"><p class="muted">Today's photo prompt</p><h2 style="margin:6px 0 10px;font-size:28px">${esc(pr)}</h2><div class="row sp"><span class="muted">${snaps.length} friend${snaps.length === 1 ? '' : 's'} answered</span><button class="btn sm" data-act="log" data-kind="snap">Answer it</button></div></div>`;
-
-  // partner
-  const parts = partnersOf(S.me);
-  h += `<div class="card"><h3>Accountability partner${parts.length > 1 ? 's' : ''} this week</h3>`;
-  h += parts.length ? parts.map(id => `<div class="li">${avatar(id)}<div class="grow"><b>${esc(nameOf(id))}</b><p class="muted">${loggedToday(id) ? 'Logged today. Go cheer them on!' : 'Hasn\'t logged yet today.'}</p></div>${loggedToday(id) ? '' : `<button class="btn sm alt" data-act="poke" data-id="${esc(id)}">Poke</button>`}</div>`).join('') + `<p class="note">Partners shuffle every Sunday.</p>` : `<p class="muted">Partners get paired once friends join. Share the club from the top bar.</p>`;
-  return h + `</div>`;
+    <div class="card lil">${patterns() || '<p class="muted">Your last 7 days will show here after a few check-ins.</p>'}</div>
+    <div class="actions"><button type="button" class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn" data-act="checkin">Save</button></div>`);
+}
+function goalsSheet() {
+  openSheet(`<h2>This week's goals</h2><p class="muted">Small and doable works best. Each one you finish is 5 points.</p>${[0, 1, 2].map(i => `<input type="text" id="wg${i}" maxlength="80" style="margin-top:10px" placeholder="${['Drink 8 glasses three days', 'Walk after dinner twice', 'Try one new recipe'][i]}">`).join('')}
+    <div class="actions"><button type="button" class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn" data-act="saveGoals">Save goals</button></div>`);
 }
 function fmtHour(h) { const d = new Date(); d.setHours(h, 0); return d.toLocaleTimeString(undefined, { hour: 'numeric' }); }
 function patterns() {
@@ -374,40 +365,46 @@ function postCard(p) {
     <form class="cmf" data-act="comment" data-id="${esc(p.id)}"><input type="text" maxlength="280" placeholder="Hype them up…" aria-label="Comment"><button class="btn sm">Send</button></form></div>`}</article>`;
 }
 function viewFeed() {
-  const f = S.feed, list = [...S.posts, ...S.mine.filter(p => p.k && p.k !== 'favs' && p.k !== 'progress')].sort((a, b) => b.at - a.at)
+  const f = 'all', list = [...S.posts, ...S.mine.filter(p => p.k && p.k !== 'favs' && p.k !== 'progress')].sort((a, b) => b.at - a.at)
     .filter(p => ['workout', 'meal', 'snap', 'progress'].includes(p.k) && (f === 'all' || p.k === f) && inScope(p.u));
   ls.set('seen', Date.now());
-  return scopeSeg() + `<div class="seg" style="padding-top:4px" role="tablist">${[['all', 'Everything'], ['workout', 'Workouts'], ['meal', 'Food'], ['snap', 'Photo prompt'], ['progress', 'Progress']].map(([v, l]) => `<button data-act="feedF" data-v="${v}" class="${f === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
+  return `<h2 style="margin-bottom:4px">What friends are up to</h2><p class="muted">Tap an emoji to cheer someone on.</p>` + scopeSeg()
     + (list.length ? list.slice(0, 80).map(postCard).join('') : `<div class="empty"><h2>So quiet in here</h2><p>${scope() === 'following' ? 'Follow more friends from Squad, then People, or switch to Everyone.' : 'Be the first to post a workout or a meal.'}</p><button class="btn" style="margin-top:14px" data-act="log" data-kind="workout">Log something</button></div>`);
 }
 
 // ---------- SQUAD ----------
 function viewSquad() {
   const t = S.squad;
-  const seg = `<div class="seg">${[['friends', 'Friends'], ['board', 'Points'], ['people', 'People'], ['chal', 'Challenges'], ['plans', 'Plans'], ['recipes', 'Recipes'], ['music', 'Playlists'], ['recap', 'Recaps']].map(([v, l]) => `<button data-act="squadT" data-v="${v}" class="${t === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  return seg + { friends: squadFriends, board: squadBoard, people: squadPeople, chal: squadChal, plans: squadPlans, recipes: squadRecipes, music: squadMusic, recap: squadRecap }[t]();
+  const seg = `<div class="seg fit">${[['friends', 'Steps'], ['board', 'Points'], ['chal', 'Challenges'], ['more', 'More']].map(([v, l]) => `<button data-act="squadT" data-v="${v}" class="${t === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const inMore = ['people', 'plans', 'recipes', 'music', 'recap'].includes(t);
+  return (inMore ? seg.replace(`data-v="more" class=""`, `data-v="more" class="on"`) + backBtn() : seg) + { friends: squadFriends, board: squadBoard, people: squadPeople, more: squadMore, chal: squadChal, plans: squadPlans, recipes: squadRecipes, music: squadMusic, recap: squadRecap }[t]();
 }
 const inviteUrl = () => location.origin + location.pathname + '?from=' + encodeURIComponent(S.me);
 function stepsOn(id, k) { const d = num(dayOf(id, k).st), w = pub(id).filter(p => p.k === 'workout' && p.d === k).reduce((s, p) => s + num(p.steps), 0); return Math.max(d, w); }
 function stepsBetween(id, a, b) { let t = 0; for (let k = a; k <= b; k = addDays(k, 1)) t += stepsOn(id, k); return t; }
 function qrSvg(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ''; } }
+function squadMore() {
+  const items = [['people', 'Find friends', 'Follow people to see them in your feed'], ['plans', 'Workout plans', 'Post "Gym at 6, who\'s in?"'], ['recipes', 'Recipes', 'Healthy meals the group loves'], ['music', 'Playlists', 'Songs that get us moving'], ['recap', 'Recaps and awards', 'This week, this month and Wrapped']];
+  return `<div class="card" style="padding:4px 16px">${items.map(([v, t, d]) => `<button class="li menu" data-act="squadT" data-v="${v}"><div class="grow"><b>${t}</b><p class="muted">${d}</p></div><span aria-hidden="true" class="chev">›</span></button>`).join('')}</div>`;
+}
+function backBtn() { return `<button class="btn ghost sm" style="margin-top:14px" data-act="squadT" data-v="more">‹ Back</button>`; }
 function squadFriends() {
   const k = today(), per = { today: [k, 'Today'], week: [weekStart(k), 'This week'], month: [k.slice(0, 8) + '01', 'This month'] }[S.steps];
   const ids = Object.keys(S.profiles).filter(inScope);
   const rows = ids.map(id => ({ id, s: stepsBetween(id, per[0], k) })).sort((a, b) => b.s - a.s);
   const max = Math.max(1, ...rows.map(r => r.s)), mine = stepsOn(S.me, k), target = num(me().targets?.steps) || 10000, n = Object.keys(S.profiles).length;
-  let h = `<div class="card pop"><div class="row sp" style="align-items:flex-start"><div><h3>Invite your friends</h3><p class="muted">${n} ${n === 1 ? 'member' : 'members'} so far. Anyone who joins with your link follows you automatically.</p></div></div>
+  const invite = `<div class="card pop"><div class="row sp" style="align-items:flex-start"><div><h3>Invite your friends</h3><p class="muted">${n} ${n === 1 ? 'member' : 'members'} so far. Anyone who joins with your link follows you automatically.</p></div></div>
     <div class="row" style="gap:14px;margin-top:10px;align-items:center"><div style="width:120px;flex:none;background:#fff;border-radius:14px;padding:6px;border:2px solid var(--ink-on-pink)" aria-label="QR code to join">${qrSvg(inviteUrl())}</div>
     <div style="display:grid;gap:8px;flex:1"><button class="btn" data-act="shareInvite">Share invite</button><button class="btn ghost" data-act="copyInvite">Copy link</button></div></div>
     <p class="note">Friends can scan the code from your screen, or you can text them the link.</p></div>`;
-  h += `<div class="card mint"><h3>Your steps today</h3><div class="row" style="gap:12px;margin-top:6px"><div style="width:96px">${ring(mine / target * 100, mine >= 1000 ? (mine / 1000).toFixed(1) + 'k' : String(mine))}</div>
+  let h = `<div class="card mint"><h3>Your steps today</h3><div class="row" style="gap:12px;margin-top:6px"><div style="width:96px">${ring(mine / target * 100, mine >= 1000 ? (mine / 1000).toFixed(1) + 'k' : String(mine))}</div>
     <div style="flex:1"><p><b>${fmt(mine)}</b> of ${fmt(target)}</p><div class="row" style="gap:8px;margin-top:8px"><input type="number" id="stepsIn" inputmode="numeric" placeholder="Today's total" aria-label="Today's total steps"><button class="btn sm" data-act="saveSteps">Save</button></div></div></div>
     <p class="note">Copy the number from your phone's Health app or your watch. Steps you enter earn you a spot on the board.</p></div>`;
   h += scopeSeg() + `<div class="seg" style="padding-top:0">${[['today', 'Today'], ['week', 'This week'], ['month', 'This month']].map(([v, l]) => `<button data-act="stepsT" data-v="${v}" class="${S.steps === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   h += `<div class="card lil" style="margin-top:6px"><h3>Steps leaderboard · ${per[1].toLowerCase()}</h3>`;
   h += rows.length ? rows.map((r, i) => `<div class="li"><span class="rank">${i + 1}</span>${avatar(r.id, 'sm')}<div class="grow"><div class="row sp"><b>${esc(nameOf(r.id))}${r.id === S.me ? ' (you)' : ''}</b><b>${fmt(r.s)}</b></div>${bar(r.s / max * 100, 'dark')}</div></div>`).join('') : '<p class="muted">Follow friends or switch to Everyone to see the board.</p>';
   if (rows.length > 1 && rows[0].s > 0) h += `<p class="note">${esc(nameOf(rows[0].id))} is leading${rows[0].id === S.me ? '. Keep it up!' : '. Time for a walk?'}</p>`;
-  return h + `</div>`;
+  return h + `</div>` + invite;
 }
 function squadBoard() {
   const k = today(), per = { week: [weekStart(k), 'This week', 'Sunday to Saturday.'], month: [k.slice(0, 8) + '01', 'This month', 'Since the 1st.'], all: ['0000', 'All time', 'Every point ever earned.'] }[S.board], ids = Object.keys(S.profiles).filter(inScope);
@@ -533,9 +530,11 @@ function viewMe() {
   let h = `<div class="hero" style="text-align:center"><div style="display:grid;justify-items:center;gap:8px;position:relative">${avatar(S.me, 'lg')}<h1 style="font-size:34px">${esc(p.name)}</h1>${p.bio ? `<p class="sub">${esc(p.bio)}</p>` : ''}
     <div class="chips" style="justify-content:center">${(p.goals || []).map(g => `<span class="chip on" style="min-height:0;padding:4px 12px;font-size:13px">${esc(g)}</span>`).join('')}</div></div>
     <div class="stats"><div class="stat"><b>${st.n}</b><span>day streak</span></div><div class="stat"><b>${followers(S.me)}</b><span>followers</span></div><div class="stat"><b>${following().size - 1}</b><span>following</span></div></div>
-    <div class="lvl"><div class="row sp"><span>${esc(lv.title)} · ${got.size} badges</span><span>${fmt(lt)} pts</span></div>${bar(lv.pct)}</div></div>
+    <div class="lvl"><div class="row sp"><span>Level: ${esc(lv.title)}</span><span>${fmt(lt)} pts</span></div>${bar(lv.pct)}</div></div>
     <div class="row" style="margin-top:14px"><button class="btn wide" data-act="editProfile">Edit profile and settings</button></div>`;
-  h += `<h2>Badges</h2><div class="badges">${BADGES.map(([id, n, ic]) => `<div class="badge${got.has(id) ? ' got' : ''}">${badgeSvg(ic)}${esc(n)}</div>`).join('')}</div>`;
+  const gotB = BADGES.filter(b => got.has(b[0])), lockB = BADGES.filter(b => !got.has(b[0]));
+  h += `<h2>Your badges</h2>${gotB.length ? `<div class="badges">${gotB.map(([, n, ic]) => `<div class="badge got">${badgeSvg(ic)}${esc(n)}</div>`).join('')}</div>` : '<p class="muted">Log your first workout to earn your first badge.</p>'}
+    ${lockB.length ? `<details class="more"><summary>${lockB.length} more to unlock</summary><div class="badges" style="margin-top:10px">${lockB.map(([, n, ic]) => `<div class="badge">${badgeSvg(ic)}${esc(n)}</div>`).join('')}</div></details>` : ''}`;
   const rewards = S.settings.rewards || DEF_REWARDS;
   h += `<div class="card pop"><div class="row sp"><h3>Spend your points</h3><b>${fmt(bal)} pts</b></div>${rewards.map((r, i) => `<div class="li"><b class="grow">${esc(r.t)}</b><button class="btn sm" data-act="redeem" data-i="${i}"${bal < r.cost ? ' disabled' : ''}>${fmt(r.cost)}</button></div>`).join('')}
     ${(p.redeemed || []).length ? `<p class="note">Redeemed: ${(p.redeemed || []).slice(-5).map(r => esc(r.t)).join(', ')}</p>` : ''}</div>`;
@@ -565,34 +564,41 @@ function editProfileSheet() {
 // ---------- LOG SHEET ----------
 function logSheet(kind = 'workout', preset = {}) {
   const def = !!me()?.priv?.def; S.draft = { kind };
-  const tabs = `<div class="seg">${[['workout', 'Workout'], ['meal', 'Food'], ['snap', 'Photo prompt']].map(([v, l]) => `<button type="button" data-act="logKind" data-v="${v}" class="${kind === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg">${[['workout', 'Workout'], ['meal', 'Food'], ['steps', 'Steps'], ['snap', 'Photo']].map(([v, l]) => `<button type="button" data-act="logKind" data-v="${v}" class="${kind === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const photo = lbl => `<label class="photoPick" id="phBox"><span>${lbl}</span><input type="file" accept="image/*" id="lgPhoto"></label>`;
-  const vis = `<label class="toggle">Just me (hide from friends and the leaderboard)<input type="checkbox" id="lgPriv"${def ? ' checked' : ''}></label>`;
-  let f = '';
+  const vis = `<label class="toggle">Only me (don't share with friends)<input type="checkbox" id="lgPriv"${def ? ' checked' : ''}></label>`;
+  const more = inner => `<details class="more"><summary>More details (optional)</summary>${inner}</details>`;
+  let f = '', title = 'Log a workout';
   if (kind === 'workout') {
-    f = `${S.favs.length ? `<label class="f">Favorites</label><div class="chips">${S.favs.map((x, i) => `<button type="button" class="chip" data-act="favFill" data-i="${i}">${esc(x.label)}</button>`).join('')}</div>` : ''}
-      <label class="f">What did you do?</label>${chips('ty', WTYPES, preset.ty || 'run')}
-      <label class="f">How long?</label>${chips('durQ', [['10', '10m'], ['20', '20m'], ['30', '30m'], ['45', '45m'], ['60', '1 hr'], ['90', '90m']], preset.dur)}
-      <input type="number" id="lgDur" inputmode="numeric" style="margin-top:8px" placeholder="Minutes" value="${esc(preset.dur || '')}">
-      <label class="f">Intensity</label>${chips('int', INTENS, preset.int || '2')}
-      <div class="grid2"><div><label class="f" for="lgDist">Distance (mi)</label><input type="number" id="lgDist" inputmode="decimal" step="0.01" value="${esc(preset.dist || '')}" placeholder="Optional"></div><div><label class="f" for="lgSteps">Steps</label><input type="number" id="lgSteps" inputmode="numeric" placeholder="Optional"></div></div>
-      <label class="f" for="lgNotes">Notes</label><textarea id="lgNotes" maxlength="400" placeholder="Felt strong on squats today">${esc(preset.notes || '')}</textarea>
-      <label class="f">Gym selfie or watch screenshot</label>${photo('Tap to add a photo')}
-      <label class="toggle">Save as a favorite for quick re-logging<input type="checkbox" id="lgFav"></label>${vis}`;
+    f = `${S.favs.length ? `<label class="f">Your favorites</label><div class="chips">${S.favs.map((x, i) => `<button type="button" class="chip" data-act="favFill" data-i="${i}">${esc(x.label)}</button>`).join('')}</div>` : ''}
+      <label class="f">What did you do?</label>${chips('ty', WTYPES, preset.ty || 'walk')}
+      <label class="f">For how long?</label>${chips('durQ', [['10', '10 min'], ['20', '20 min'], ['30', '30 min'], ['45', '45 min'], ['60', '1 hour'], ['90', '90 min']], preset.dur || '30')}
+      ${more(`<label class="f" for="lgDur">Exact minutes</label><input type="number" id="lgDur" inputmode="numeric" placeholder="Minutes" value="${esc(preset.dur || '')}">
+      <label class="f">How hard?</label>${chips('int', INTENS, preset.int || '2')}
+      <div class="grid2"><div><label class="f" for="lgDist">Miles</label><input type="number" id="lgDist" inputmode="decimal" step="0.01" value="${esc(preset.dist || '')}"></div><div><label class="f" for="lgSteps">Steps</label><input type="number" id="lgSteps" inputmode="numeric"></div></div>
+      <label class="f" for="lgNotes">Notes</label><textarea id="lgNotes" maxlength="400" placeholder="Felt strong today">${esc(preset.notes || '')}</textarea>
+      <label class="f">Photo</label>${photo('Gym selfie or watch screenshot')}
+      <label class="toggle">Save as a favorite<input type="checkbox" id="lgFav"></label>${vis}`)}`;
   } else if (kind === 'meal') {
-    f = `<label class="f">Snap it</label>${photo('Tap to add a photo of your food')}
-      <label class="f" for="lgName">What is it?</label><input type="text" id="lgName" maxlength="80" placeholder="Greek yogurt bowl with berries">
-      ${window.Backend?.hasFoodAI ? `<div class="ai" style="margin-top:10px"><button type="button" class="btn alt sm" data-act="aiCal" id="aiBtn">Suggest ${bp() ? 'details' : 'calories'} with Claude</button><span class="muted" id="aiOut"></span></div>` : ''}
-      <label class="f">Meal</label>${chips('slot', SLOTS, guessSlot())}
-      ${bp() ? '<input type="hidden" id="lgCal">' : `<label class="f" for="lgCal">Calories</label><input type="number" id="lgCal" inputmode="numeric" placeholder="Edit by hand any time">`}
-      <label class="toggle">Healthy choice (+5)<input type="checkbox" id="lgHealthy"></label>
-      <label class="toggle">Treat day, logged with zero guilt<input type="checkbox" id="lgCheat"></label>
-      <label class="f" for="lgNotes">Notes</label><textarea id="lgNotes" maxlength="400" placeholder="So good, making this again"></textarea>${vis}`;
+    title = 'Log food';
+    f = `${photo('Tap to add a photo')}
+      <label class="f" for="lgName">What is it?</label><input type="text" id="lgName" maxlength="80" placeholder="Yogurt bowl with berries">
+      ${window.Backend?.hasFoodAI ? `<div class="ai" style="margin-top:10px"><button type="button" class="btn alt sm" data-act="aiCal" id="aiBtn">Guess ${bp() ? 'it' : 'calories'} for me</button><span class="muted" id="aiOut"></span></div>` : ''}
+      ${bp() ? '<input type="hidden" id="lgCal">' : `<label class="f" for="lgCal">Calories (optional)</label><input type="number" id="lgCal" inputmode="numeric">`}
+      <label class="toggle">This was a healthy choice<input type="checkbox" id="lgHealthy"></label>
+      ${more(`<label class="f">Which meal?</label>${chips('slot', SLOTS, guessSlot())}
+      <label class="toggle">Treat day (no guilt!)<input type="checkbox" id="lgCheat"></label>
+      <label class="f" for="lgNotes">Notes</label><textarea id="lgNotes" maxlength="400"></textarea>${vis}`)}`;
+  } else if (kind === 'steps') {
+    title = 'Add your steps';
+    const cur = stepsOn(S.me, today());
+    f = `<p class="muted">Open your phone's Health app or your watch and type today's total.</p><label class="f" for="lgStepsTotal">Steps today</label><input type="number" id="lgStepsTotal" inputmode="numeric" value="${cur || ''}" placeholder="e.g. 8500" style="font-size:24px">`;
   } else {
+    title = 'Photo of the day';
     const pr = PROMPTS[Math.floor(parseD(today()).getTime() / 864e5) % PROMPTS.length];
-    f = `<div class="card pop"><p class="muted">Today's prompt</p><b style="font-size:20px">${esc(pr)}</b></div><label class="f">Your photo</label>${photo('Tap to add your photo')}<label class="f" for="lgNotes">Caption</label><textarea id="lgNotes" maxlength="300" placeholder="Say something fun"></textarea><input type="hidden" id="lgPrompt" value="${esc(pr)}">`;
+    f = `<div class="card pop"><b style="font-size:20px">${esc(pr)}</b></div><label class="f">Your photo</label>${photo('Tap to add your photo')}<label class="f" for="lgNotes">Caption (optional)</label><input type="text" id="lgNotes" maxlength="200"><input type="hidden" id="lgPrompt" value="${esc(pr)}">`;
   }
-  openSheet(`<h2>Log it</h2>${tabs}<form id="logForm">${f}<div class="actions"><button type="button" class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn" id="logSave">Save</button></div></form>`);
+  openSheet(`<h2>${title}</h2>${tabs}<form id="logForm">${f}<div class="actions"><button type="button" class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn" id="logSave">Save</button></div></form>`);
 }
 function guessSlot() { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 17 ? 'snack' : h < 21 ? 'dinner' : 'snack'; }
 let photoBlob = null;
@@ -600,20 +606,21 @@ let photoBlob = null;
 async function submitLog(form) {
   const kind = S.draft?.kind || 'workout', q = s => form.querySelector(s), k = today(), now = Date.now();
   const priv = !!q('#lgPriv')?.checked, btn = q('#logSave'); btn.disabled = true; btn.textContent = 'Saving…';
+  if (kind === 'steps') { const v = Math.round(num(q('#lgStepsTotal').value)); btn.disabled = false; btn.textContent = 'Save'; if (!v || v > 150000) return toast('Type today\'s total steps.'); if (await saveDay(k, { st: v })) { closeSheet(); const t = num(me().targets?.steps) || 10000; if (v >= t) { confetti(); toast('Step goal smashed!'); } else toast(`${fmt(v)} steps saved!`); } return; }
   const before = new Set(earned(S.me));
   try {
     const p = { u: S.me, k: kind, at: now, d: k, notes: q('#lgNotes')?.value.trim() || '' };
     if (kind === 'workout') {
-      Object.assign(p, { ty: chipVal(form, 'ty') || 'other', dur: num(q('#lgDur').value) || num(chipVal(form, 'durQ')) || null, int: num(chipVal(form, 'int')) || 2, dist: num(q('#lgDist').value) || null, steps: num(q('#lgSteps').value) || null });
+      Object.assign(p, { ty: chipVal(form, 'ty') || 'other', dur: num(q('#lgDur')?.value) || num(chipVal(form, 'durQ')) || null, int: num(chipVal(form, 'int')) || 2, dist: num(q('#lgDist').value) || null, steps: num(q('#lgSteps').value) || null });
       const prev = allPosts(S.me).filter(x => x.k === 'workout' && x.ty === p.ty);
       if (prev.length && !CHILL.includes(p.ty)) {
         const md = Math.max(0, ...prev.map(x => num(x.dur))), mx = Math.max(0, ...prev.map(x => num(x.dist)));
         if (p.dist && p.dist > mx && mx > 0) { p.pr = true; p.prLabel = `Farthest ${WNAME[p.ty].toLowerCase()} yet: ${p.dist} mi`; }
         else if (p.dur && p.dur > md && md > 0) { p.pr = true; p.prLabel = `Longest ${WNAME[p.ty].toLowerCase()} yet: ${p.dur} min`; }
       }
-      if (q('#lgFav').checked) { const label = `${WNAME[p.ty]}${p.dur ? ' ' + p.dur + 'm' : ''}`; S.favs = [{ label, ty: p.ty, dur: p.dur, int: p.int, dist: p.dist, notes: p.notes }, ...S.favs.filter(f => f.label !== label)].slice(0, 12); await save(`data/users/${S.me}/favs`, { k: 'favs', list: S.favs }); }
+      if (q('#lgFav')?.checked) { const label = `${WNAME[p.ty]}${p.dur ? ' ' + p.dur + 'm' : ''}`; S.favs = [{ label, ty: p.ty, dur: p.dur, int: p.int, dist: p.dist, notes: p.notes }, ...S.favs.filter(f => f.label !== label)].slice(0, 12); await save(`data/users/${S.me}/favs`, { k: 'favs', list: S.favs }); }
     } else if (kind === 'meal') {
-      Object.assign(p, { name: q('#lgName').value.trim(), slot: chipVal(form, 'slot'), cal: num(q('#lgCal').value) || null, healthy: q('#lgHealthy').checked, cheat: q('#lgCheat').checked });
+      Object.assign(p, { name: q('#lgName').value.trim(), slot: chipVal(form, 'slot') || guessSlot(), cal: num(q('#lgCal')?.value) || null, healthy: !!q('#lgHealthy')?.checked, cheat: !!q('#lgCheat')?.checked });
     } else { p.prompt = q('#lgPrompt').value; if (!photoBlob) { toast('Add a photo for the prompt.'); return; } }
     if (photoBlob) { btn.textContent = 'Uploading photo…'; const id = await upload(photoBlob); if (id) p.photo = id; }
     const id = uidGen();
@@ -715,6 +722,8 @@ $('#plus').addEventListener('click', () => S.me && me() && (photoBlob = null, lo
 
 const ACTIONS = {
   closeSheet: () => closeSheet(),
+  checkinSheet: () => checkinSheet(),
+  goalsSheet: () => goalsSheet(),
   scope: t => { S.scope = t.dataset.v; render(); },
   board: t => { S.board = t.dataset.v; render(); },
   follow: async (t, id) => { const v = !following().has(id); const p = me(); S.profiles[S.me] = { ...p, follows: { ...(p.follows || {}), [id]: v } }; if (v) S.scope = S.scope || 'following'; render(); if ($('#sheetWrap').hidden === false) friendSheet(id); if (await patch('profiles/' + S.me, { follows: { [id]: v } }) && v) toast(`Following ${nameOf(id)}!`); },
@@ -738,8 +747,8 @@ const ACTIONS = {
   wrapped: () => wrappedSheet(),
   story: t => storyGo(num(t.dataset.d)),
   water: async t => { const n = num(t.dataset.n), cur = num(dayOf(S.me, today()).w), v = n === cur ? n - 1 : n; await saveDay(today(), { w: v }); if (v >= (num(me().targets?.water) || 8) && cur < v) { confetti(); toast('Hydration goal hit!'); } render(); },
-  checkin: async () => { const v = { s: num($('#ciSleep').value), mo: num($('#ciMood').value), e: num($('#ciEnergy').value), ci: true }; const st = $('#ciSteps').value; if (st !== '') v.st = num(st); if (await saveDay(today(), v)) toast('Checked in. Thanks for being honest with yourself.'); render(); },
-  saveGoals: async () => { const goals = [0, 1, 2].map(i => $('#wg' + i).value.trim()).filter(Boolean).map(t => ({ t, done: false })); if (!goals.length) return toast('Write at least one goal.'); const key = `${S.me}_${weekStart(today())}`, d = { u: S.me, w: weekStart(today()), goals }; S.weeks[key] = d; document.activeElement?.blur(); await save('weeks/' + key, d); render(); },
+  checkin: async () => { const v = { s: num($('#ciSleep').value), mo: num($('#ciMood').value), e: num($('#ciEnergy').value), ci: true }; if (await saveDay(today(), v)) { closeSheet(); toast('Checked in. +2 points'); } },
+  saveGoals: async () => { const goals = [0, 1, 2].map(i => $('#wg' + i).value.trim()).filter(Boolean).map(t => ({ t, done: false })); if (!goals.length) return toast('Write at least one goal.'); const key = `${S.me}_${weekStart(today())}`, d = { u: S.me, w: weekStart(today()), goals }; S.weeks[key] = d; if (await save('weeks/' + key, d)) closeSheet(); },
   pokeSeen: async (t, id) => { const pk = S.pokes.find(p => p.id === id); if (pk) pk.seen = true; render(); await patch('pokes/' + id, { seen: true }); },
   poke: async (t, id) => { const key = 'poke:' + id + ':' + today(); if (ls.get(key)) return toast('You already poked them today.'); if (await save('pokes/' + uidGen(), { from: S.me, to: id, at: Date.now(), seen: false })) { ls.set(key, 1); toast(`Poke sent to ${nameOf(id)}!`); } },
   react: async (t, id) => { const p = S.posts.find(x => x.id === id); if (!p) return; const e = t.dataset.e, cur = p.r?.[S.me], v = cur === e ? null : e; const i = S.posts.indexOf(p); S.posts[i] = { ...p, r: { ...(p.r || {}), [S.me]: v } }; render(); await patch('posts/' + id, { r: { [S.me]: v } }); },

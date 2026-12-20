@@ -193,3 +193,21 @@ button.av{padding:0}
 .note{font-size:13px;color:var(--soft);margin-top:8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:700px){#app{border-left:2px solid var(--line);border-right:2px solid var(--line)}}
+
+/* simple mode helpers */
+.todo{gap:12px}
+.todo .tick{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);flex:none;display:grid;place-items:center;font-weight:900;color:#fff}
+.todo.ok .tick{background:var(--cherry);border-color:var(--cherry)}
+.todo.ok b{text-decoration:none;opacity:.75}
+details.more{margin-top:16px;border:2px dashed var(--line);border-radius:18px;padding:4px 14px 12px}
+details.more summary{cursor:pointer;font-weight:800;padding:10px 0;min-height:44px;display:flex;align-items:center;list-style:none}
+details.more summary::before{content:"+";font-size:22px;margin-right:10px;color:var(--cherry)}
+details.more[open] summary::before{content:"–"}
+details.more summary::-webkit-details-marker{display:none}
+button.li.menu{width:100%;background:none;border:0;border-bottom:2px dashed var(--line);text-align:left;min-height:64px;color:inherit}
+button.li.menu:last-child{border-bottom:0}
+.chev{font-size:30px;color:var(--soft)}
+h2{font-size:28px}
+.muted{font-size:15px}
+.seg.fit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg.fit button{padding:8px 4px;font-size:15px}
